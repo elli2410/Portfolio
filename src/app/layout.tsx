@@ -4,8 +4,9 @@ import "@fontsource/silkscreen/700.css";
 import "@fontsource/vt323/400.css";
 import "./globals.css";
 import "./diorama.css";
+import "./site-theme.css";
 
-const SITE_URL = "https://portfolio-drab-beta-79.vercel.app";
+const SITE_URL = "https://ellidev.vercel.app";
 const TITLE = "Elliah Rain Panopio — CS Student Portfolio";
 const DESCRIPTION =
   "Computer Science student seeking a software or frontend internship. Projects in machine learning, Android, React, and full-stack web development.";
@@ -29,7 +30,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#05041a",
+  themeColor: "#050b16",
 };
 
 export default function RootLayout({

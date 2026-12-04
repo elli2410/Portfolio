@@ -26,6 +26,8 @@ import {
   type PropId,
   type Rect,
 } from "@/lib/diorama/layout";
+import { applyCamera, type Camera } from "@/lib/diorama/camera";
+import { createLiveScene, LIVE_HITS, LIVE_PLACE, setCommsActive } from "@/lib/diorama/liveScene";
 import { drawPetals, drawPlatform, drawSky, drawTwinkle } from "@/lib/diorama/skyArt";
 import {
   drawAquarium,
@@ -120,6 +122,12 @@ function subscribeResize(cb: () => void) {
 }
 const noopSubscribe = () => () => {};
 
+/** `new` = the approved shop + bar scenes; `?scene=legacy` keeps the previous artwork reachable as a fallback. */
+type SceneKind = "new" | "legacy";
+const sceneNow = (): SceneKind =>
+  new URLSearchParams(window.location.search).get("scene") === "legacy" ? "legacy" : "new";
+const liveScene = createLiveScene();
+
 /** A pixel arrow that bobs slowly above something clickable. */
 function Arrow({ style }: { style: CSSProperties }) {
   return (
@@ -175,11 +183,16 @@ function Robot({ S }: { S: number }) {
 
 /* ------------------------------------------------------------- the scene */
 
-type PanelState = { id: PanelId; ox: number; oy: number; delay: number } | null;
+type PanelState = { id: PanelId; ox: number; oy: number; delay: number; anchored?: boolean; gap?: number } | null;
 
 export default function Diorama() {
   const S = useSyncExternalStore(subscribeResize, computeScale, () => 2.4);
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const scene = useSyncExternalStore(noopSubscribe, sceneNow, () => "new" as SceneKind);
+  const sceneRef = useRef<SceneKind>(scene);
+  useLayoutEffect(() => {
+    sceneRef.current = scene;
+  }, [scene]);
   const [hover, setHover] = useState<{ id: PropId; side: "left" | "right" } | null>(null);
   const [panel, setPanel] = useState<PanelState>(null);
   const [section, setSection] = useState<"home" | "projects" | "contact">("home");
@@ -191,6 +204,7 @@ export default function Diorama() {
   const walkerRef = useRef<HTMLButtonElement>(null);
   const walkRef = useRef<Walk>({ moving: false, flip: false });
   const metrics = useRef({ vh: 800, travel: 0 });
+  const cam = useRef<Camera>({ k: 1 });
   const sectionRef = useRef<"home" | "projects" | "contact">("home");
   const hintRef = useRef(true);
   const imgRef = useRef<HTMLImageElement | null>(null);
@@ -230,15 +244,16 @@ export default function Diorama() {
     const total = travel * SCROLL_K;
     const p = total > 0 ? clamp(window.scrollY / total, 0, 1) : 0;
     const world = worldRef.current;
-    if (world) world.style.transform = `translate3d(0, ${-p * travel}px, 0)`;
+    if (world) applyCamera(cam.current, world, stageRef.current, p, travel);
     const wk = walkerAt(p);
     walkRef.current = { moving: wk.moving, flip: wk.flip };
     const el = walkerRef.current;
-    if (el) {
+    if (el && sceneRef.current === "legacy") {
       el.style.transform = `translate3d(${(wk.x - CHAR.w / 2) * s}px, ${(wk.y - CHAR.h) * s}px, 0)`;
       el.dataset.flip = wk.flip ? "1" : "0";
     }
-    const next = p < 0.4 ? "home" : p < 0.9 ? "projects" : "contact";
+    const next =
+      sceneRef.current === "new" ? (p < 0.45 ? "home" : "contact") : p < 0.4 ? "home" : p < 0.9 ? "projects" : "contact";
     if (next !== sectionRef.current) {
       sectionRef.current = next;
       setSection(next);
@@ -283,24 +298,79 @@ export default function Diorama() {
     window.scrollTo({ top: total * p, behavior: reducedMotion() ? "auto" : "smooth" });
   }, []);
 
+  const openRef = useRef<(id: PanelId, e?: MouseEvent<HTMLElement>, delay?: number) => void>(() => {});
   const open = useCallback((id: PanelId, e?: MouseEvent<HTMLElement>, delay = 0) => {
+    // the contact panel grows out of the comms device on the counter: bring the bar into view first, then open it there
+    if (id === "contact" && sceneRef.current === "new" && !e && !panelRef.current) {
+      const total = metrics.current.travel * SCROLL_K;
+      if (total > 0 && window.scrollY < total * 0.985) {
+        window.scrollTo({ top: total, behavior: reducedMotion() ? "auto" : "smooth" });
+        window.setTimeout(() => openRef.current(id, undefined, delay), reducedMotion() ? 0 : 950);
+        return;
+      }
+    }
     let ox = window.innerWidth / 2;
     let oy = window.innerHeight / 2;
-    if (e) {
-      const r = e.currentTarget.getBoundingClientRect();
+    // opened from a button or the nav (no prop was clicked): in the new scene the contact panel still grows out of the comms device
+    const target = e?.currentTarget ?? (id === "contact" && sceneRef.current === "new" ? document.querySelector<HTMLElement>('.dio-hit[aria-label^="Comms unit"]') : null);
+    let gap = 0;
+    if (target) {
+      const r = target.getBoundingClientRect();
       ox = r.left + r.width / 2;
       oy = r.top + r.height / 2;
+      if (id === "contact" && sceneRef.current === "new") {
+        // the contact panel hangs just above the comms device (its beam reaches up into the panel), growing out of it
+        oy = r.top;
+        gap = r.height * 0.4;
+      }
     }
     setHover(null);
-    setPanel({ id, ox, oy, delay });
+    setPanel({ id, ox, oy, delay, anchored: !!target, gap });
   }, []);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
 
-  const close = useCallback(() => setPanel(null), []);
+  // the contact panel sinks back into the comms device instead of just vanishing
+  const [closing, setClosing] = useState(false);
+  const panelRef = useRef<PanelState | null>(null);
+  const closingRef = useRef(false);
+  const close = useCallback(() => {
+    if (closingRef.current) return;
+    if (panelRef.current?.id === "contact" && sceneRef.current === "new" && !reducedMotion()) {
+      closingRef.current = true;
+      setClosing(true);
+      window.setTimeout(() => {
+        closingRef.current = false;
+        setClosing(false);
+        setPanel(null);
+      }, 260);
+    } else setPanel(null);
+  }, []);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/immutability
+    panelRef.current = panel;
+  }, [panel]);
+  // the comms device wakes for as long as the contact panel is up
+  useEffect(() => {
+    if (scene === "new") setCommsActive(panel?.id === "contact" && !closing);
+  }, [panel?.id, closing, scene]);
   const openPlain = useCallback((id: PanelId) => open(id), [open]);
+
+  const placeOf = useCallback(
+    (id: PanelId): number => (sceneRef.current === "new" ? LIVE_PLACE[id] : id === "projects" || id === "contact" ? 1 : 0),
+    [],
+  );
+  // Panels asks to move the camera to a panel's prop; the shop and bar have them in different places than the legacy room
+  const goFor = useCallback((p: number, to?: PanelId) => goTo(to ? placeOf(to) : p), [goTo, placeOf]);
 
   const navTo = useCallback(
     (target: "home" | "about" | "projects" | "contact") => {
-      if (target === "home") {
+      if (sceneRef.current === "new" && target !== "home") {
+        const to = placeOf(target);
+        goTo(to);
+        open(target, undefined, to === 0 ? 600 : 900);
+      } else if (target === "home") {
         setPanel(null);
         goTo(0);
       } else if (target === "about") {
@@ -314,11 +384,11 @@ export default function Diorama() {
         open("contact", undefined, 900);
       }
     },
-    [goTo, open],
+    [goTo, open, placeOf],
   );
 
   const sayFor = (id: PropId | null): string | null =>
-    id ? (INTERACTIVE.find((i) => i.id === id)?.say ?? null) : null;
+    id ? ((scene === "new" ? LIVE_HITS : INTERACTIVE).find((i) => i.id === id)?.say ?? null) : null;
 
   // Elli pops up from the bottom corner farthest from the prop, so she never covers it.
   const handlers = (id: PropId, say: string | null): PropHandlers => {
@@ -332,7 +402,7 @@ export default function Diorama() {
     return { onPointerEnter: show, onFocus: show, onPointerLeave: hide, onBlur: hide };
   };
 
-  const hits = INTERACTIVE.filter((i) => i.id !== "hero");
+  const hits = scene === "new" ? LIVE_HITS : INTERACTIVE.filter((i) => i.id !== "hero");
   const walkDraw = useCallback(
     (c: CanvasRenderingContext2D, t: number) => paintWalker(c, t, imgRef.current, walkRef.current),
     [],
@@ -356,6 +426,17 @@ export default function Diorama() {
               visibility: mounted ? "visible" : "hidden",
             }}
           >
+            {scene === "new" && (
+              <PixelCanvas
+                w={liveScene.w}
+                h={liveScene.h}
+                draw={liveScene.draw}
+                fps={12}
+                className="dio-px"
+                style={boxStyle({ x: 0, y: 0, w: liveScene.w, h: liveScene.h }, S, 1)}
+              />
+            )}
+            {scene === "legacy" && (<>
             {/* sky, platform and bonsai */}
             <PixelCanvas
               w={BOX.sky.w}
@@ -420,8 +501,10 @@ export default function Diorama() {
             <PixelCanvas w={BOX.pcDesk.w} h={BOX.pcDesk.h} draw={drawPcDesk} className="dio-px" style={boxStyle(BOX.pcDesk, S, 5)} />
             <PixelCanvas w={BOX.cabinet.w} h={BOX.cabinet.h} draw={drawCabinet} className="dio-px" style={boxStyle(BOX.cabinet, S, 5)} />
             <Robot S={S} />
+            </>)}
 
-            {/* the character */}
+            {/* the walking character belongs to the legacy scene only: in the new one the bartender is the character */}
+            {scene === "legacy" && (
             <button
               ref={walkerRef}
               type="button"
@@ -463,12 +546,15 @@ export default function Diorama() {
                 }}
               />
             </button>
+            )}
 
+            {scene === "legacy" && (<>
             {/* things in front of the character */}
             <PixelCanvas w={BOX.tree.w} h={BOX.tree.h} draw={drawTreeFront} className="dio-px" style={boxStyle(BOX.tree, S, 9)} />
             <PixelCanvas w={BOX.table.w} h={BOX.table.h} draw={(c, t) => drawTable(c, t)} fps={4} className="dio-px" style={boxStyle(BOX.table, S, 10)} />
             <PixelCanvas w={BOX.dog.w} h={BOX.dog.h} draw={(c, t) => drawDog(c, t)} fps={8} className="dio-px" style={boxStyle(BOX.dog, S, 10)} />
             <PixelCanvas w={BOX.roomFront.w} h={BOX.roomFront.h} draw={drawRoomFront} className="dio-px" style={boxStyle({ ...BOX.roomFront, y: BOX.roomFront.y }, S, 11)} />
+            </>)}
 
             {/* clickable props */}
             {hits.map((it: Interactive) => (
@@ -490,7 +576,7 @@ export default function Diorama() {
       </div>
 
       <Dialogue text={panel ? null : sayFor(hover?.id ?? null)} side={hover?.side ?? "left"} />
-      <Panels panel={panel} onClose={close} onOpen={openPlain} onGo={goTo} />
+      <Panels panel={panel} onClose={close} onOpen={openPlain} onGo={goFor} closing={closing} live={scene === "new"} />
 
       {/* the same content as plain text, for search engines and screen readers */}
       <div className="sr-only">

@@ -11,26 +11,19 @@ export type Project = {
 
 export const projects: Project[] = [
   {
-    title: "RDDPDS — Real-Time Dynamic Dark Pattern Detection System",
-    tag: "Thesis / Research - Ongoing",
+    title: "DDPDS — Dynamic Dark Pattern Detection System",
+    tag: "Thesis / Research",
     description:
       "An Android system that detects deceptive mobile ad patterns as they happen — combining a YOLOv11n visual detector, a temporal heuristic engine (H1–H8), and a Contextual Discrepancy Scoring layer.",
-    stack: [
-      "Java",
-      "Android",
-      "AccessibilityService",
-      "YOLOv11n",
-      "TensorFlow Lite",
-      "Python",
-    ],
+    stack: ["Java", "Android", "AccessibilityService", "YOLOv11n", "TensorFlow Lite"],
     repoUrl: "https://github.com/PigZahHot/DarkPattern-Detector",
   },
   {
     title: "CAL-E — RAG Chatbot for the City of Calamba",
     tag: "Final Project",
     description:
-      "A retrieval-augmented generation (RAG) chatbot that answers questions about the City of Calamba, with a Flask backend and a lightweight static web frontend.",
-    stack: ["Python", "Flask", "RAG", "JavaScript", "HTML/CSS"],
+      "A retrieval-augmented generation (RAG) chatbot for the City of Calamba that answers residents' questions about city services and information, with a Flask backend and a lightweight static web frontend.",
+    stack: ["Python", "Flask", "RAG", "ChromaDB", "scikit-learn", "Groq LLM", "JavaScript", "HTML/CSS"],
     repoUrl: "https://github.com/justhMae/CAL-E_RAG-chatbot",
   },
   {
@@ -41,13 +34,5 @@ export const projects: Project[] = [
     stack: ["React", "TypeScript", "Vite", "Tailwind CSS", "shadcn/ui", "Chart.js"],
     repoUrl:
       "https://github.com/appdev-faculty-status-display/Senior-High-Faculty-Display-Dashboard",
-  },
-  {
-    title: "Dormitory Management & Visitor Tracking System",
-    tag: "Full-stack · Team project",
-    description:
-      "A full-stack system for tenant, room, billing, and visitor management, with session-based authentication and role-based access for four roles (Admin, Staff, Security, Tenant) on a 9-table MySQL schema.",
-    stack: ["PHP", "MySQL", "PDO", "JavaScript"],
-    repoNote: "Repo coming soon",
   },
 ];

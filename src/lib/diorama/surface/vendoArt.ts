@@ -6,6 +6,7 @@
  * Projects = aquarium machine. Skills & Tools = orange capsule machine.
  */
 import { alphaRect, rect, type Ctx } from "../px";
+import { VENDO_FRAME_MS, VENDO_REGIONS } from "./vendoFrames";
 import {
   FISH_ORANGE_ROWS,
   FISH_RED_ROWS,
@@ -43,6 +44,14 @@ function blit(c: Ctx, rows: readonly string[], x: number, y: number, flip = fals
 }
 
 /** Projects machine body: the reference, with the water drawn empty */
+/** plays one animated region of the original VENDOS.gif (sign, menu panel, round screen, paper screen) on top of the static body */
+function play(c: Ctx, name: string, t: number) {
+  const r = VENDO_REGIONS[name];
+  const n = r.frames.length;
+  const i = (((Math.floor((Math.max(0, t) * 1000) / VENDO_FRAME_MS)) % n) + n) % n;
+  blit(c, r.frames[i], r.x, r.y);
+}
+
 export function drawVendoProjectsBody(c: Ctx) {
   blit(c, VENDO_A_ROWS, 0, 0);
 }
@@ -76,7 +85,10 @@ export function drawVendoProjectsLive(c: Ctx, t: number, on = 1) {
     rect(c, bx, by, 1, 1, k > 0.85 ? "#d8fff4" : "#8ae8d8");
     if (i % 2 === 0) rect(c, bx + 1, by - 1, 1, 1, "#bff8ee");
   }
-  // the neon sign shimmers a little and dims with `on`
+  // the neon sign and the green menu panel play the original GIF animation
+  play(c, "projectsSign", t);
+  play(c, "projectsMenu", t);
+  // the neon sign dims with `on`
   const s = VENDO_PROJECTS.sign;
   alphaRect(c, s.x, s.y, s.w, s.h, "#000000", 0.5 * (1 - on) + 0.05 * (0.5 + 0.5 * Math.sin(t * 3.1)));
 }
@@ -88,7 +100,8 @@ export function drawVendoSkillsBody(c: Ctx) {
 
 /** the pale vented screen breathes slowly */
 export function drawVendoSkillsLive(c: Ctx, t: number, on = 1) {
-  const s = VENDO_SKILLS.screen;
-  const k = 0.1 + 0.1 * (0.5 + 0.5 * Math.sin(t * 1.3));
-  alphaRect(c, s.x, s.y, s.w, s.h, "#ffffff", k * on);
+  // the round screen (the eye) and the paper screen play the original GIF animation
+  play(c, "skillsEye", t);
+  play(c, "skillsScreen", t);
+  if (on < 1) { const s = VENDO_SKILLS.screen; alphaRect(c, s.x, s.y, s.w, s.h, "#000000", 0.5 * (1 - on)); }
 }

@@ -1,0 +1,175 @@
+/* Site-wide identity: deep navy, steel-blue structure, cyan highlights, restrained amber.
+   Loaded after diorama.css so it owns the nav, wordmark, hint, dialogue and selection. */
+:root {
+  --night: #050b16;
+  --ink: #dbe9f2;
+  --steel-1: #0b1626;
+  --steel-2: #1a2c42;
+  --steel-3: #2e4a66;
+  --steel-4: #5d8099;
+  --cyan: #5fe6d8;
+  --cyan-2: #3fb8d8;
+  --amber: #ffb347;
+}
+html,
+body {
+  background: var(--night);
+  color: var(--ink);
+}
+::selection {
+  background: var(--cyan-2);
+  color: #04101c;
+}
+
+/* hint */
+.dio-hint {
+  color: var(--ink);
+  text-shadow: 1px 1px 0 #04101c;
+}
+.dio-hint i {
+  background: var(--amber);
+}
+
+/* navigation */
+.nav {
+  background: linear-gradient(rgba(4, 10, 20, 0.88), rgba(4, 10, 20, 0));
+}
+.nav-brand {
+  gap: 10px;
+  padding: 0 0 4px;
+  color: #bfe6f2;
+  text-shadow: none;
+  align-items: center;
+}
+.nav-mark {
+  height: 38px;
+  width: auto;
+  display: block;
+  color: #cfe8f2;
+}
+.nav-mark-bar {
+  fill: var(--cyan-2);
+}
+.nav-mark-tip {
+  fill: var(--amber);
+}
+.nav-tag {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 10px;
+  border-left: 2px solid var(--steel-3);
+  text-align: left;
+  font-family: var(--font-pixel);
+  line-height: 1;
+}
+.nav-tag b {
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  color: var(--steel-4);
+}
+.nav-tag em {
+  font-style: normal;
+  font-size: 8px;
+  letter-spacing: 0.18em;
+  color: var(--amber);
+}
+.nav-brand:hover .nav-mark,
+.nav-brand:focus-visible .nav-mark {
+  color: #fff;
+}
+.nav-brand:focus-visible {
+  outline: 2px solid var(--cyan-2);
+  outline-offset: 4px;
+}
+.nav ul {
+  gap: 0;
+  border: 2px solid var(--steel-3);
+  background: rgba(6, 14, 26, 0.82);
+}
+.nav li + li {
+  border-left: 2px solid var(--steel-2);
+}
+.nav-btn {
+  position: relative;
+  padding: 10px 18px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--steel-4);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+}
+.nav-btn::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 3px;
+  height: 2px;
+  background: transparent;
+}
+.nav-btn:hover,
+.nav-btn:focus-visible {
+  background: rgba(46, 74, 102, 0.35);
+  color: #e6f4fa;
+  transform: none;
+  outline: none;
+}
+.nav-btn:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--cyan-2);
+}
+.nav-btn.is-active {
+  background: rgba(63, 184, 216, 0.1);
+  border: 0;
+  color: var(--cyan);
+}
+.nav-btn.is-active::after {
+  background: var(--cyan-2);
+}
+
+/* dialogue */
+.dlg-box {
+  background: #07111f;
+  border: 2px solid var(--steel-3);
+  box-shadow: 0 0 0 2px #07111f, 0 0 0 4px var(--steel-2), 6px 6px 0 4px rgba(0, 0, 0, 0.5);
+  color: var(--ink);
+}
+.dlg-name {
+  background: var(--steel-2);
+  color: var(--cyan);
+  border: 2px solid var(--steel-3);
+  letter-spacing: 0.14em;
+}
+.dlg-more {
+  background: var(--amber);
+}
+.dlg-sprite img {
+  filter: drop-shadow(0 0 10px rgba(63, 184, 216, 0.25));
+}
+
+@media (max-width: 760px) {
+  .nav {
+    flex-wrap: nowrap;
+    padding: 10px 10px 20px;
+    gap: 8px;
+  }
+  .nav-mark {
+    height: 22px;
+  }
+  .nav-tag {
+    display: none;
+  }
+  .nav-btn {
+    padding: 8px 7px;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+  }
+  .nav-btn::after {
+    left: 6px;
+    right: 6px;
+  }
+}

@@ -2,7 +2,7 @@
 
 Personal portfolio site built with [Next.js](https://nextjs.org), React, TypeScript, and Tailwind CSS.
 
-Live: https://portfolio-drab-beta-79.vercel.app
+Live: https://ellidev.vercel.app
 
 ## Run locally
 

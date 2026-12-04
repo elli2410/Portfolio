@@ -20,10 +20,11 @@ import {
 } from "react-icons/si";
 import { FaJava } from "react-icons/fa6";
 import { projects } from "@/data/projects";
+import { Catalog, CommsContact, Terminal } from "./PanelsLive";
 
 export type PanelId = "hero" | "about" | "skills" | "projects" | "contact";
 
-type PanelState = { id: PanelId; ox: number; oy: number; delay: number } | null;
+type PanelState = { id: PanelId; ox: number; oy: number; delay: number; anchored?: boolean; gap?: number } | null;
 
 const EMAIL = "elliahpanopio27@gmail.com";
 const LINKS = [
@@ -63,10 +64,14 @@ const TITLES: Record<PanelId, string> = {
 function Shell({
   panel,
   onClose,
+  closing,
+  live,
   children,
 }: {
   panel: NonNullable<PanelState>;
   onClose: () => void;
+  closing?: boolean;
+  live?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLButtonElement>(null);
@@ -81,12 +86,13 @@ function Shell({
     const r = el.getBoundingClientRect();
     el.style.transformOrigin = `${panel.ox - r.left}px ${panel.oy - r.top}px`;
   }, [panel.ox, panel.oy]);
-  const style: CSSProperties = {};
+  // the new contact terminal hangs just above the comms device on the counter that it grows out of
+  const style: CSSProperties = live && panel.id === "contact" && panel.anchored ? ({ "--ox": `${panel.ox}px`, "--oy": `${panel.oy}px`, "--gap": `${panel.gap ?? 0}px` } as CSSProperties) : {};
   return (
-    <div className={`pn-backdrop pn-bd-${panel.id}`} onClick={onClose} role="presentation">
+    <div className={`pn-backdrop pn-bd-${panel.id}${live ? " pn-bd-live" : ""}${closing ? " is-closing" : ""}`} onClick={onClose} role="presentation">
       <div
         ref={box}
-        className={`pn pn-${panel.id}`}
+        className={`pn pn-${panel.id}${live ? " pn-live" : ""}${panel.anchored ? " is-anchored" : ""}${closing ? " is-closing" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-label={TITLES[panel.id]}
@@ -106,12 +112,31 @@ function Shell({
 
 /* ---------------------------------------------------------------- panels */
 
-function Hero({ onOpen, onGo }: { onOpen: (id: PanelId) => void; onGo: (p: number) => void }) {
+/** Silkscreen's capital M reads as an H at heading sizes, so headings draw their own pixel M. */
+function PxM() {
+  return (
+    <svg className="px-m" viewBox="0 0 12 7" preserveAspectRatio="none" shapeRendering="crispEdges" aria-hidden="true">
+      <path fill="currentColor" d="M0 0h3v7H0zM9 0h3v7H9zM3 1h2v2H3zM7 1h2v2H7zM5 3h2v2H5z" />
+    </svg>
+  );
+}
+
+function PxTitle({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(m)/i).map((part, i) => (/^m$/i.test(part) ? <PxM key={i} /> : part))}
+    </>
+  );
+}
+
+function Hero({ onOpen, onGo }: { onOpen: (id: PanelId) => void; onGo: (p: number, to?: PanelId) => void }) {
   return (
     <div className="pn-hero-grid">
       <div className="pn-copy">
         <p className="pn-kicker">&gt; Computer Science Student · Open to internships</p>
-        <h2 className="pn-title">Hi, I&apos;m Elli.</h2>
+        <h2 className="pn-title" aria-label="Hi, I’m Elli.">
+          <PxTitle text="Hi, I’m Elli." />
+        </h2>
         <p className="pn-lead">
           I turn ideas into software through web development, machine learning, and a curiosity for
           solving real-world problems.
@@ -125,7 +150,7 @@ function Hero({ onOpen, onGo }: { onOpen: (id: PanelId) => void; onGo: (p: numbe
             type="button"
             className="pn-cta"
             onClick={() => {
-              onGo(1);
+              onGo(1, "projects");
               onOpen("projects");
             }}
           >
@@ -135,7 +160,7 @@ function Hero({ onOpen, onGo }: { onOpen: (id: PanelId) => void; onGo: (p: numbe
             type="button"
             className="pn-cta pn-cta-alt"
             onClick={() => {
-              onGo(1);
+              onGo(1, "contact");
               onOpen("contact");
             }}
           >
@@ -145,7 +170,7 @@ function Hero({ onOpen, onGo }: { onOpen: (id: PanelId) => void; onGo: (p: numbe
       </div>
       <figure className="pn-portrait">
         <div className="pn-photo">
-          <Image src="/photo.jpeg" alt="Elli" fill sizes="220px" className="object-cover" priority />
+          <Image src="/photo-pixel.png" alt="Elli" fill sizes="220px" className="object-cover" priority unoptimized />
         </div>
         <figcaption>ELLI · 4TH-YEAR CS</figcaption>
       </figure>
@@ -158,12 +183,14 @@ function About() {
     <div className="pn-about-grid">
       <figure className="pn-portrait pn-portrait-sm">
         <div className="pn-photo">
-          <Image src="/photo.jpeg" alt="Elli" fill sizes="160px" className="object-cover" priority />
+          <Image src="/photo-pixel.png" alt="Elli" fill sizes="160px" className="object-cover" priority unoptimized />
         </div>
       </figure>
       <div className="pn-copy">
         <p className="pn-kicker">03 / ABOUT</p>
-        <h2 className="pn-title">A bit about me</h2>
+        <h2 className="pn-title" aria-label="A bit about me">
+          <PxTitle text="A bit about me" />
+        </h2>
         <div className="pn-text">
           <p>
             I originally chose Computer Science because I was curious about how software is built,
@@ -377,11 +404,17 @@ export default function Panels({
   onClose,
   onOpen,
   onGo,
+  closing,
+  live,
 }: {
   panel: PanelState;
   onClose: () => void;
   onOpen: (id: PanelId) => void;
-  onGo: (p: number) => void;
+  onGo: (p: number, to?: PanelId) => void;
+  /** the contact panel is sinking back into the comms device */
+  closing?: boolean;
+  /** the shop-and-bar scene: catalog, terminal and drawer panels instead of the legacy PC, vending machine and radio */
+  live?: boolean;
 }) {
   const id = panel?.id ?? null;
 
@@ -405,12 +438,12 @@ export default function Panels({
 
   if (!panel) return null;
   return (
-    <Shell key={panel.id} panel={panel} onClose={onClose}>
+    <Shell key={panel.id} panel={panel} onClose={onClose} closing={closing} live={live}>
       {panel.id === "hero" && <Hero onOpen={onOpen} onGo={onGo} />}
       {panel.id === "about" && <About />}
-      {panel.id === "skills" && <Vending />}
-      {panel.id === "projects" && <Pc />}
-      {panel.id === "contact" && <Radio />}
+      {panel.id === "skills" && (live ? <Terminal skills={SKILLS} /> : <Vending />)}
+      {panel.id === "projects" && (live ? <Catalog /> : <Pc />)}
+      {panel.id === "contact" && (live ? <CommsContact email={EMAIL} links={LINKS} /> : <Radio />)}
     </Shell>
   );
 }
