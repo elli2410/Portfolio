@@ -5,6 +5,7 @@ import "@fontsource/vt323/400.css";
 import "./globals.css";
 import "./diorama.css";
 import "./site-theme.css";
+import "./boot.css";
 
 const SITE_URL = "https://ellidev.vercel.app";
 const TITLE = "Elliah Rain Panopio — CS Student Portfolio";
