@@ -129,6 +129,32 @@ function PxTitle({ text }: { text: string }) {
   );
 }
 
+/** Pixel portrait on the front; flips to reveal the original photograph (hover, tap, Enter or Space). */
+function FlipPhoto() {
+  const [flipped, setFlipped] = useState(false);
+  return (
+    <button
+      type="button"
+      className={`pn-flip${flipped ? " is-flipped" : ""}`}
+      aria-pressed={flipped}
+      aria-label={flipped ? "Showing the original photo. Flip back to the pixel portrait" : "Pixel portrait. Flip to see the original photo"}
+      onClick={() => setFlipped((f) => !f)}
+    >
+      <span className="pn-flip-inner">
+        <span className="pn-flip-face pn-flip-front">
+          <Image src="/photo-pixel.png" alt="Elli, pixel-art portrait" fill sizes="220px" className="object-cover" priority unoptimized />
+        </span>
+        <span className="pn-flip-face pn-flip-back">
+          {/* framed to match the pixel portrait's crop so both faces line up */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/photo.jpeg" alt="Elli, original photograph" className="pn-flip-orig" draggable={false} />
+        </span>
+      </span>
+      <span className="pn-flip-hint" aria-hidden="true">FLIP</span>
+    </button>
+  );
+}
+
 function Hero({ onOpen, onGo }: { onOpen: (id: PanelId) => void; onGo: (p: number, to?: PanelId) => void }) {
   return (
     <div className="pn-hero-grid">
@@ -169,9 +195,7 @@ function Hero({ onOpen, onGo }: { onOpen: (id: PanelId) => void; onGo: (p: numbe
         </div>
       </div>
       <figure className="pn-portrait">
-        <div className="pn-photo">
-          <Image src="/photo-pixel.png" alt="Elli" fill sizes="220px" className="object-cover" priority unoptimized />
-        </div>
+        <FlipPhoto />
         <figcaption>ELLI · 4TH-YEAR CS</figcaption>
       </figure>
     </div>
@@ -182,9 +206,7 @@ function About() {
   return (
     <div className="pn-about-grid">
       <figure className="pn-portrait pn-portrait-sm">
-        <div className="pn-photo">
-          <Image src="/photo-pixel.png" alt="Elli" fill sizes="160px" className="object-cover" priority unoptimized />
-        </div>
+        <FlipPhoto />
       </figure>
       <div className="pn-copy">
         <p className="pn-kicker">03 / ABOUT</p>

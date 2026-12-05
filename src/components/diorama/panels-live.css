@@ -435,3 +435,73 @@
 .px-m { display: inline-block; width: 0.66em; height: 0.6em; margin: 0 0.05em; vertical-align: baseline; }
 
 .pn-live .pn-photo img { image-rendering: pixelated; }
+
+/* ── flip portrait: pixel front, original photograph on the back ── */
+.pn-flip {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  perspective: 900px;
+  font: inherit;
+  color: inherit;
+}
+.pn-flip-inner {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform-style: preserve-3d;
+  transition: transform 0.65s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.pn-flip.is-flipped .pn-flip-inner { transform: rotateY(180deg); }
+@media (hover: hover) {
+  .pn-flip:hover .pn-flip-inner { transform: rotateY(180deg); }
+  .pn-flip.is-flipped:hover .pn-flip-inner { transform: rotateY(0deg); }
+}
+.pn-flip-face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  border: 2px solid #2e4a66;
+  background: #07162a;
+  box-shadow: 0 0 0 2px #07111f, 0 0 0 4px #1a2c42;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.pn-flip-back { transform: rotateY(180deg); }
+.pn-flip-face img { image-rendering: pixelated; }
+.pn-flip-face .pn-flip-orig {
+  position: absolute;
+  /* crop 920px square at (180,120) of the 1254px original, same framing as the pixel portrait */
+  width: 136.3%;
+  height: auto;
+  left: -19.6%;
+  top: -13%;
+  max-width: none;
+  image-rendering: auto;
+}
+.pn-flip:focus-visible { outline: 2px solid #3fb8d8; outline-offset: 6px; }
+.pn-flip-hint {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 3px 5px 2px;
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: #ffb347;
+  background: rgba(5, 11, 22, 0.82);
+  border: 1px solid #2e4a66;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.pn-flip:hover .pn-flip-hint,
+.pn-flip.is-flipped .pn-flip-hint { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .pn-flip-inner { transition-duration: 0.01s; }
+}
